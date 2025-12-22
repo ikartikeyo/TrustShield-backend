@@ -14,7 +14,10 @@ app = FastAPI(title="TrustShield Backend")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "https://trust-shield-backend-2.onrender.com"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -24,9 +27,18 @@ class ScanRequest(BaseModel):
     input: str
     chain: str = "ethereum"
 
+@app.get("/")
+def root():
+    return {
+        "status": "ok",
+        "service": "TrustShield Backend",
+        "message": "API is running"
+    }
+
 @app.post("/api/scan")
 async def scan(req: ScanRequest):
     try:
         return await build_advanced_summary(req.input, req.chain)
     except Exception as e:
+        print("SCAN ERROR:", repr(e))
         raise HTTPException(status_code=500, detail=str(e))
