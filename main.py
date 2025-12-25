@@ -1,44 +1,35 @@
 from dotenv import load_dotenv
 load_dotenv()
 
-import os
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-
 from advanced_address_summary import build_advanced_summary
+from text_classifier import predict
 
-print("ETHERSCAN LOADED =", os.getenv("ETHERSCAN_API_KEY"))
-
-app = FastAPI(title="TrustShield Backend")
+app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "https://trust-shield-backend-2.onrender.com"
-    ],
-    allow_credentials=True,
+    allow_origins=["*"],
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["*"]
 )
 
 class ScanRequest(BaseModel):
     input: str
     chain: str = "ethereum"
 
-@app.get("/")
-def root():
-    return {
-        "status": "ok",
-        "service": "TrustShield Backend",
-        "message": "API is running"
-    }
-
 @app.post("/api/scan")
 async def scan(req: ScanRequest):
-    try:
-        return await build_advanced_summary(req.input, req.chain)
-    except Exception as e:
-        print("SCAN ERROR:", repr(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    if req.input.startswith("http"):
+        ai = predict(req.input)
+        return {
+            "type": "url",
+            "score": int((1 - ai) * 100),
+            "ai": {
+                "score": round(ai, 2),
+                "recommendation": "Phishing detected" if ai > 0.6 else "Looks safe"
+            }
+        }
+    return await build_advanced_summary(req.input, req.chain)

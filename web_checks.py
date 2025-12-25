@@ -1,23 +1,21 @@
-import whois, datetime, re
+import whois
+import time
 
-def get_domain(url):
+def get_domain(url: str):
     return url.replace("https://","").replace("http://","").split("/")[0]
 
 def domain_age_days(domain):
     try:
         w = whois.whois(domain)
-        d = w.creation_date
-        if isinstance(d, list): d = d[0]
-        return (datetime.datetime.now() - d).days
+        created = w.creation_date
+        if isinstance(created, list):
+            created = created[0]
+        if not created:
+            return None
+        return int((time.time() - created.timestamp()) / 86400)
     except:
         return None
 
 def lookalike_score(domain):
-    score = 0
-    brands = ["binance","metamask","trustwallet","etherscan"]
-    for b in brands:
-        if b in domain and domain != b:
-            score += 0.4
-    if re.search(r"\d{3,}", domain):
-        score += 0.2
-    return min(score,1.0)
+    suspicious = ["binance", "metamask", "trustwallet"]
+    return 0.6 if any(k in domain for k in suspicious) else 0.0
